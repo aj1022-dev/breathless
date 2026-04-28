@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breathless: The Delhi Crisis Simulator</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --dark: #1a2332;
+  --text: #e8e8e8;
+  --green: #6b8e4e;
+  --red: #c1442b;
+  --gold: #d4a574;
+  --gray: #5a6a7a;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--dark);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+
+.hidden { display: none !important; }
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  z-index: 100;
+  overflow-y: auto;
+  background: var(--dark);
+}
+
+.game-screen {
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  display: flex;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.game-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 35, 50, 0.02);
+  z-index: -1;
+}
+
+.game-content {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 2rem;
+  padding: 2rem;
+  align-content: start;
+  position: relative;
+  z-index: 1;
+}
+
+.goals-panel {
+  background: rgba(26, 35, 50, 0.95);
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  padding: 1.5rem;
+  height: fit-content;
+  position: sticky;
+  top: 2rem;
+}
+
+.goals-title {
+  color: var(--gold);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.goal-item {
+  margin-bottom: 1.2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.goal-item:last-child { border-bottom: none; }
+
+.goal-label {
+  font-size: 0.75rem;
+  color: var(--gray);
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+
+.goal-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.goal-value.target {
+  font-size: 0.85rem;
+  color: var(--gold);
+  margin-top: 0.25rem;
+}
+
+.goal-progress {
+  margin-top: 0.5rem;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.goal-progress-bar {
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.3s;
+}
+
+.mute-btn {
+  position: fixed;
+  bottom: 2rem;
+  left: 2rem;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+.mute-btn:hover { opacity: 0.9; }
+
+button {
+  padding: 0.7rem 1.8rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+.btn-primary {
+  background: var(--green);
+  color: #fff;
+}
+.btn-primary:hover { background: #5a7a3e; }
+.btn-secondary {
+  background: var(--gray);
+  color: #fff;
+}
+.btn-secondary:hover { background: #4a5a6a; }
+
+.title {
+  font-size: 2.2rem;
+  color: var(--green);
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.subtitle {
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.video-box {
+  width: 100%;
+  max-width: 600px;
+  height: 400px;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 2rem 0;
+  border: 3px solid var(--gold);
+}
+.video-box iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin: 2rem 0;
+}
+.comp-item {
+  padding: 1.5rem;
+  background: rgba(107, 142, 78, 0.1);
+  border-left: 4px solid var(--green);
+  border-radius: 4px;
+}
+.comp-item h3 {
+  color: var(--green);
+  margin-bottom: 0.5rem;
+}
+.aqi-big {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0.5rem 0;
+  min-width: 200px;
+  text-align: center;
+}
+
+.inst-title {
+  font-size: 1.8rem;
+  color: var(--green);
+  margin-bottom: 1.5rem;
+}
+.inst-content {
+  line-height: 1.8;
+  color: var(--text);
+  text-align: left;
+  max-width: 700px;
+  font-size: 1.05rem;
+}
+.inst-content p {
+  margin-bottom: 1rem;
+}
+.inst-content ul {
+  margin-left: 2rem;
+  margin-bottom: 1rem;
+}
+.inst-content li {
+  margin-bottom: 0.5rem;
+}
+.aqi-scale {
+  margin: 1.5rem 0;
+}
+.scale-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.8rem;
+  margin: 0.5rem 0;
+  border-left: 4px solid;
+  border-radius: 2px;
+}
+.scale-0 { border-left-color: var(--green); background: rgba(107, 142, 78, 0.1); }
+.scale-1 { border-left-color: var(--gold); background: rgba(212, 165, 116, 0.1); }
+.scale-2 { border-left-color: var(--red); background: rgba(193, 68, 43, 0.1); }
+
+.inst-nav {
+  display: flex;
+  gap: 1rem;
+  margin-top: 2rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2rem;
+  margin: 2rem 0;
+  max-width: 900px;
+}
+.role-card {
+  padding: 2rem;
+  background: rgba(107, 142, 78, 0.1);
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+.role-card:hover {
+  background: rgba(107, 142, 78, 0.2);
+  border-color: var(--green);
+  transform: scale(1.05);
+}
+.role-icon {
+  font-size: 3rem;
+  color: var(--gold);
+  margin-bottom: 1rem;
+}
+.role-name {
+  font-size: 1.3rem;
+  color: var(--green);
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.role-desc {
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.game-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: rgba(107, 142, 78, 0.15);
+  border-radius: 6px;
+}
+
+.day-label {
+  font-size: 1.2rem;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.metrics-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+#decision {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+#decision-q {
+  font-size: 1.2rem;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.choice {
+  padding: 1rem;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(107, 142, 78, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.choice:hover {
+  background: rgba(107, 142, 78, 0.2);
+  border-color: var(--green);
+}
+
+.choice i {
+  margin-right: 0.8rem;
+  color: var(--gold);
+}
+
+#news {
+  background: rgba(0, 0, 0, 0.3);
+  border-left: 4px solid var(--gold);
+  padding: 1rem;
+  border-radius: 6px;
+}
+
+.news-headline {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+}
+
+.news-src {
+  font-size: 0.8rem;
+  color: var(--gray);
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+#summary {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1.5rem;
+  border-radius: 6px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.impact-box {
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  border-left: 4px solid var(--gold);
+}
+
+.impact-label {
+  font-size: 0.8rem;
+  color: var(--gray);
+  margin-bottom: 0.3rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.impact-value {
+  font-size: 1.3rem;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.impact-change {
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+
+.impact-change.positive { color: var(--green); }
+.impact-change.negative { color: var(--red); }
+
+.ending-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  z-index: 100;
+  text-align: center;
+  background-size: cover;
+  background-position: center;
+}
+
+.ending-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 35, 50, 0.65);
+  z-index: -1;
+}
+
+.ending-title {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
+.ending-result {
+  font-size: 1.8rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
+.ending-msg {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--gray);
+  max-width: 600px;
+  margin-bottom: 2rem;
+}
+
+.ending-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  max-width: 500px;
+  margin-bottom: 2rem;
+}
+
+.stat-item {
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  border-left: 4px solid var(--gold);
+}
+
+.stat-label { font-size: 0.8rem; color: var(--gray); }
+.stat-value { font-size: 1.5rem; color: var(--text); font-weight: 700; }
+
+.ending-win { color: var(--green); }
+.ending-partial { color: var(--gold); }
+.ending-loss { color: var(--red); }
+
+@media (max-width: 1024px) {
+  .game-content {
+    grid-template-columns: 1fr;
+  }
+  .goals-panel {
+    position: relative;
+    top: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .screen { padding: 1rem; }
+  .game-content { padding: 1rem; }
+  .metrics-row { gap: 0.5rem; }
+  .metric { font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+  .summary-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="intro" class="screen">
+  <div class="title"><i class="fas fa-wind"></i> Breathless</div>
+  <div class="subtitle">The Delhi Crisis Simulator</div>
+  <p style="color: var(--text); margin-bottom: 2rem; text-align: center; max-width: 600px; font-size: 1.05rem;">
+    October 2024. Delhi's Air Quality Index peaks at 1000+. Schools close. Hospitals overflow. This is real.
+  </p>
+  <div style="background: rgba(107, 142, 78, 0.15); padding: 2rem; border-radius: 8px; max-width: 600px; margin: 2rem 0; border-left: 4px solid var(--green);">
+    <p style="color: var(--text); line-height: 1.8; margin-bottom: 1rem;">
+      Delhi's air crisis in October 2024 reached unprecedented levels. An AQI of 1000+ means the air itself becomes a poison. Children's lungs develop weaker. Hospitals overflow with patients gasping for breath. Schools shut down. The elderly don't leave their homes.
+    </p>
+    <p style="color: var(--text); line-height: 1.8; margin-bottom: 1rem;">
+      This isn't a weather problem. This is policy failure. Industrial pollution, vehicle emissions, crop burning in neighboring states, and decades of ignoring the problem created a public health emergency.
+    </p>
+    <button class="btn-primary" onclick="window.open('https://www.youtube.com/watch?v=-sVws0jO238', '_blank')">
+      <i class="fas fa-video"></i> Watch Video on YouTube
+    </button>
+  </div>
+  <div class="controls">
+    <button class="btn-primary" onclick="showScreen('compare')">See the Reality <i class="fas fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<div id="compare" class="screen">
+  <div class="title"><i class="fas fa-chart-line"></i> Inside vs Outside</div>
+  <p style="color: var(--text); margin-bottom: 2rem; text-align: center; max-width: 700px; font-size: 1.05rem;">
+    Even with windows closed and an air purifier running, the air inside is still toxic.
+  </p>
+  <div class="comparison">
+    <div class="comp-item">
+      <h3><i class="fas fa-home"></i> Inside (AC + Purifier)</h3>
+      <div class="aqi-big">156</div>
+      <div style="color: var(--gray); font-size: 0.9rem;">Poor air. Unhealthy.</div>
+    </div>
+    <div class="comp-item">
+      <h3><i class="fas fa-tree"></i> Outside Delhi</h3>
+      <div class="aqi-big">387</div>
+      <div style="color: var(--gray); font-size: 0.9rem;">Very poor. Dangerous.</div>
+    </div>
+  </div>
+  <div style="background: rgba(107, 142, 78, 0.15); padding: 2rem; border-radius: 8px; max-width: 600px; margin: 2rem 0; border-left: 4px solid var(--green);">
+    <p style="color: var(--text); line-height: 1.8; margin-bottom: 1rem;">
+      Even inside homes with air purifiers running and windows sealed shut, the air remains dangerous. An indoor AQI of 156 is still "Poor" and unhealthy. Outside, it's 387 - "Very Poor" and dangerous to breathe.
+    </p>
+    <p style="color: var(--text); line-height: 1.8; margin-bottom: 1rem;">
+      No personal measures are enough when the entire atmosphere is poisoned. You cannot purify your way out of a systemic crisis. The problem isn't individual choice—it's collective policy failure.
+    </p>
+    <button class="btn-primary" onclick="window.open('https://www.youtube.com/shorts/aYTZzEaeaII', '_blank')">
+      <i class="fas fa-video"></i> Watch Video on YouTube
+    </button>
+  </div>
+  <p style="color: var(--text); font-size: 1rem; max-width: 700px;"><strong>No mask is perfect. No filter blocks everything. The system itself is broken.</strong></p>
+  <div class="controls">
+    <button class="btn-secondary" onclick="showScreen('intro')"><i class="fas fa-arrow-left"></i> Back</button>
+    <button class="btn-primary" onclick="showScreen('inst0')">Learn More <i class="fas fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<div id="inst0" class="screen"></div>
+<div id="inst1" class="screen"></div>
+<div id="inst2" class="screen"></div>
+<div id="inst3" class="screen"></div>
+<div id="inst4" class="screen"></div>
+
+<div id="rolesel" class="screen">
+  <div class="title"><i class="fas fa-users"></i> Choose Your Role</div>
+  <div class="subtitle">What happens next depends on your decisions.</div>
+  <div class="roles-grid">
+    <div class="role-card" onclick="selectRole('policymaker')">
+      <div class="role-icon"><i class="fas fa-gavel"></i></div>
+      <div class="role-name">The Policymaker</div>
+      <div class="role-desc">You control Delhi's response. Industries demand exemptions. The public demands action. Impossible balance.</div>
+    </div>
+    <div class="role-card" onclick="selectRole('citizen')">
+      <div class="role-icon"><i class="fas fa-home"></i></div>
+      <div class="role-name">The Survivor</div>
+      <div class="role-desc">You're protecting your family on a daily budget. No government action. You're on your own.</div>
+    </div>
+    <div class="role-card" onclick="selectRole('activist')">
+      <div class="role-icon"><i class="fas fa-bullhorn"></i></div>
+      <div class="role-name">The Activist</div>
+      <div class="role-desc">You demand change. Government resists. Courts are slow. But pressure builds. You keep pushing.</div>
+    </div>
+  </div>
+</div>
+
+<div id="perspective-policymaker" class="screen hidden">
+  <div class="title"><i class="fas fa-gavel"></i> The Policymaker</div>
+  <div style="max-width: 700px; text-align: left; color: var(--text); line-height: 1.8; margin: 2rem 0;">
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(107, 142, 78, 0.15); border-left: 4px solid var(--green); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Your Power:</strong> You write policy. Regulations. Permits. Your decisions affect millions.</p>
+    </div>
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(193, 68, 43, 0.1); border-left: 4px solid var(--red); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Your Challenge:</strong> Lower AQI without destroying the economy. Every regulation costs jobs. Every exemption costs air quality.</p>
+    </div>
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(212, 165, 116, 0.1); border-left: 4px solid var(--gold); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Win:</strong> AQI < 250 & Economy > 30 | <strong style="color: var(--gold);">Partial:</strong> AQI < 300 & Economy > 0</p>
+    </div>
+  </div>
+  <div class="controls" style="margin-top: 2rem;">
+    <button class="btn-primary" onclick="document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden')); document.getElementById('gamescreen').classList.remove('hidden'); renderDay();">Start <i class="fas fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<div id="perspective-citizen" class="screen hidden">
+  <div class="title"><i class="fas fa-home"></i> The Citizen</div>
+  <div style="max-width: 700px; text-align: left; color: var(--text); line-height: 1.8; margin: 2rem 0;">
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(107, 142, 78, 0.15); border-left: 4px solid var(--green); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Your Power:</strong> You make daily choices. Where you work. How you spend money. Whether you speak up.</p>
+    </div>
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(193, 68, 43, 0.1); border-left: 4px solid var(--red); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Your Challenge:</strong> You can't control AQI alone. But you can protect your family's finances and health through smart choices.</p>
+    </div>
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(212, 165, 116, 0.1); border-left: 4px solid var(--gold); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Win:</strong> AQI < 300 & Economy > 65 | <strong style="color: var(--gold);">Partial:</strong> AQI < 350 & Economy > 40</p>
+    </div>
+  </div>
+  <div class="controls" style="margin-top: 2rem;">
+    <button class="btn-primary" onclick="document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden')); document.getElementById('gamescreen').classList.remove('hidden'); renderDay();">Start <i class="fas fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<div id="perspective-activist" class="screen hidden">
+  <div class="title"><i class="fas fa-bullhorn"></i> The Activist</div>
+  <div style="max-width: 700px; text-align: left; color: var(--text); line-height: 1.8; margin: 2rem 0;">
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(107, 142, 78, 0.15); border-left: 4px solid var(--green); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Your Power:</strong> You move public opinion. You organize. You create pressure governments can't ignore.</p>
+    </div>
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(193, 68, 43, 0.1); border-left: 4px solid var(--red); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Your Challenge:</strong> Lower AQI through pressure. But radical change destroys the economy. Slow change means people keep suffering.</p>
+    </div>
+    <div style="margin: 1.5rem 0; padding: 1rem; background: rgba(212, 165, 116, 0.1); border-left: 4px solid var(--gold); border-radius: 4px;">
+      <p style="margin: 0;"><strong style="color: var(--gold);">Win:</strong> AQI < 200 & Economy > 30 | <strong style="color: var(--gold);">Partial:</strong> AQI < 300 & Economy > 0</p>
+    </div>
+  </div>
+  <div class="controls" style="margin-top: 2rem;">
+    <button class="btn-primary" onclick="document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden')); document.getElementById('gamescreen').classList.remove('hidden'); renderDay();">Start <i class="fas fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<div id="gamescreen" class="game-screen hidden">
+  <button class="mute-btn" onclick="toggleSound()"><i id="sound-icon" class="fas fa-volume-up"></i></button>
+  <div class="game-content">
+    <div class="goals-panel">
+      <div class="goals-title"><i class="fas fa-target"></i> TO WIN</div>
+      <div id="goals-content"></div>
+    </div>
+    <div class="game-area">
+      <div class="day-header">
+        <div class="day-label"><i class="fas fa-calendar"></i> <span id="daytype">Day 1</span></div>
+        <div class="metrics-row">
+          <div class="metric"><i class="fas fa-wind"></i> AQI: <span id="m-aqi">451</span></div>
+          
+          <div class="metric"><i class="fas fa-money-bill"></i> Economy: <span id="m-economy">72</span></div>
+        </div>
+      </div>
+      <div id="decision" style="display: none;">
+        <div id="decision-q"></div>
+        <div class="choices" id="choices"></div>
+      </div>
+      <div id="news" style="display: none;">
+        <div class="news-src" id="news-src"></div>
+        <div class="news-headline" id="news-headline"></div>
+      </div>
+      <div id="summary" style="display: none;">
+        <div style="color: var(--gold); font-size: 0.75rem; text-transform: uppercase; margin-bottom: 1rem; font-weight: 600;"><i class="fas fa-chart-bar"></i> Impact</div>
+        <div class="summary-grid" id="summary-grid"></div>
+        <div style="text-align: center; margin-top: 1rem;">
+          <button class="btn-primary" onclick="nextDay()">Next Day <i class="fas fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="ending" class="screen ending-screen hidden">
+  <div id="end-title" class="ending-title"></div>
+  <div class="ending-result" id="end-result"></div>
+  <div class="ending-msg" id="end-msg"></div>
+  <div class="ending-stats" id="end-stats"></div>
+  <button class="btn-primary" onclick="resetGame()"><i class="fas fa-redo"></i> Play Again</button>
+</div>
+
+<script>
+const STATE = {
+  day: 1,
+  aqi: 300,
+  economy: 72,
+  role: null,
+  soundOn: true,
+  musicStarted: false,
+};
+
+const INST_DATA = [
+  {
+    title: "<i class='fas fa-wind'></i> Understanding AQI",
+    content: `<p><strong>Air Quality Index shows how poisoned the air is. Higher number = more deadly.</strong></p>
+    <div class="aqi-scale">
+      <div class="scale-row scale-0"><span>0-50</span> <span style="color: #4CAF50;"><strong>GOOD</strong> - Safe to breathe, play outside</span></div>
+      <div class="scale-row scale-0"><span>51-100</span> <span style="color: #8BC34A;"><strong>SATISFACTORY</strong> - Acceptable, sensitive groups be careful</span></div>
+      <div class="scale-row scale-1"><span>101-200</span> <span style="color: #FFC107;"><strong>MODERATE</strong> - Unhealthy for children, elderly, asthma patients</span></div>
+      <div class="scale-row scale-2"><span>201-300</span> <span style="color: #FF9800;"><strong>POOR</strong> - Most people affected, elderly at risk, hospitals busy</span></div>
+      <div class="scale-row scale-2"><span>301-400</span> <span style="color: #FF6B6B;"><strong>VERY POOR</strong> - Schools close, hospitals overflow, people dying</span></div>
+      <div class="scale-row scale-2"><span>400+</span> <span style="color: #FF6B6B;"><strong>HAZARDOUS</strong> - Stay inside or masks. Each breath damages lungs.</span></div>
+      <div class="scale-row scale-2"><span>1000+</span> <span style="color: #FF6B6B;"><strong>EXTREME CRISIS</strong> - Delhi October 2024. A city suffocating.</span></div>
+    </div>`
+  },
+  {
+    title: "<i class='fas fa-industry'></i> Where Does It Come From?",
+    content: `<p><strong>Delhi's pollution sources:</strong></p>
+    <ul>
+      <li><i class="fas fa-car"></i> Vehicles: 51%</li>
+      <li><i class="fas fa-house"></i> Residential burning: 13%</li>
+      <li><i class="fas fa-leaf"></i> Crop burning (neighboring states): 20%</li>
+      <li><i class="fas fa-industry"></i> Industry: 7%</li>
+      <li><i class="fas fa-wind"></i> Regional wind patterns: 9%</li>
+    </ul>
+    <p>No single source can fix this alone. It's a system problem.</p>`
+  },
+  {
+    title: "<i class='fas fa-heartbeat'></i> The Real Cost: People Are Dying",
+    content: `<p><strong>This is not a statistic. This is real death from poison air:</strong></p>
+    <ul style="font-size: 1.05rem; line-height: 2;">
+      <li><strong>25,000 people died last year in Delhi from air pollution.</strong> That's 68 people every single day. More than COVID at its peak.</li>
+      <li><strong>Hospital ICUs overflow 300-400% in October-November.</strong> Doctors run out of beds. People wait outside gasping.</li>
+      <li><strong>Children's lungs develop 30% weaker.</strong> A 10-year-old in Delhi has the lungs of a 14-year-old in Mumbai.</li>
+      <li><strong>Lung cancer rates are 5x the national average.</strong> Young people getting cancer from breathing.</li>
+      <li><strong>Schools close when AQI hits 400.</strong> Kids can't go outside. Some can't breathe in their classrooms.</li>
+      <li><strong>Each day at extreme AQI (1000+) = losing 10 years of life.</strong> One month of October 2024 = 10 years stolen.</li>
+    </ul>
+    <p style="color: var(--red); margin-top: 1.5rem; font-size: 1.1rem;"><strong>This is happening. Right now. In Delhi.</strong></p>`
+  },
+  {
+    title: "<i class='fas fa-users'></i> The Three Roles",
+    content: `<p><strong>Same crisis. Different tools. Different power.</strong></p>
+    <ul>
+      <li><strong>The Policymaker:</strong> You run government. Industries lobby you. People blame you.</li>
+      <li><strong>The Survivor:</strong> Limited money. No government protection. Daily choices to protect family.</li>
+      <li><strong>The Agitator:</strong> You organize. You protest. You pressure the system.</li>
+    </ul>
+    <p style="margin-top: 1rem;">The crisis is identical. Your tools are completely different.</p>`
+  },
+  {
+    title: "<i class='fas fa-play'></i> How This Works",
+    content: `<p><strong>You have 11 days. One choice per day.</strong></p>
+    <ul>
+      <li>Your choices shift AQI and Economy</li>
+      <li>Random events create unexpected pressure</li>
+      <li>Real news headlines show what's happening in Delhi</li>
+      <li>Win if you hit your role's targets</li>
+      <li>Partial wins happen. Losses happen more often.</li>
+    </ul>
+    <p style="color: var(--gold); margin-top: 1rem;"><strong>No easy answers. Figure it out.</strong></p>`
+  }
+];
+
+const DECISIONS = {
+  policymaker: [
+    { q: "Ban vehicles or suggest voluntary measures?", choices: [
+      { text: "Ban all non-essential vehicles. Enforce hard.", icon: "fa-ban", fx: { aqi: -20, economy: -15 } },
+      { text: "Suggest people stay home. No hard rules.", icon: "fa-megaphone", fx: { aqi: -3, economy: 0 } },
+    ]},
+    { q: "Factories demand exemptions. Give them or enforce rules?", choices: [
+      { text: "Tell them no. Rules are rules.", icon: "fa-shield", fx: { aqi: -15, economy: -25 } },
+      { text: "Give exemptions. Keep the money flowing.", icon: "fa-handshake", fx: { aqi: -5, economy: +10 } },
+    ]},
+    { q: "Court ruled against you. Respond how?", choices: [
+      { text: "Listen to the court. Tighten enforcement.", icon: "fa-gavel", fx: { aqi: -10, economy: 0 } },
+      { text: "Fight the court. Say they don't understand economics.", icon: "fa-arrow-right", fx: { aqi: 0, economy: +5 } },
+    ]},
+    { q: "People angry, media on fire. What do you say?", choices: [
+      { text: "Admit crisis. Announce real action.", icon: "fa-microphone", fx: { aqi: -8, economy: 0 } },
+      { text: "Blame neighboring states and weather.", icon: "fa-cloud", fx: { aqi: 0, economy: 0 } },
+    ]},
+    { q: "Lobby groups calling. Factories threaten to leave. Hold or negotiate?", choices: [
+      { text: "Hold firm. Enforce stricter rules.", icon: "fa-fist-raised", fx: { aqi: -20, economy: -20 } },
+      { text: "Negotiate. Keep some factories with looser rules.", icon: "fa-chart-line", fx: { aqi: -5, economy: +15 } },
+    ]},
+    { q: "What's your 5-year plan?", choices: [
+      { text: "Bold infrastructure overhaul.", icon: "fa-calendar", fx: { aqi: -10, economy: -10 } },
+      { text: "Focus on this crisis. Long-term later.", icon: "fa-fire", fx: { aqi: -5, economy: 0 } },
+    ]},
+    { q: "Construction boom vs. green space. Which priority?", choices: [
+      { text: "Ban construction. Green space.", icon: "fa-tree", fx: { aqi: -12, economy: -20 } },
+      { text: "Allow development. Growth first.", icon: "fa-building", fx: { aqi: 0, economy: +15 } },
+    ]},
+    { q: "Publish detailed pollution data or manage narrative?", choices: [
+      { text: "Full transparency. Let people know.", icon: "fa-chart-bar", fx: { aqi: -3, economy: 0 } },
+      { text: "Selective data. Manage the narrative.", icon: "fa-lock", fx: { aqi: 0, economy: +5 } },
+    ]},
+    { q: "Regional cooperation or go alone?", choices: [
+      { text: "Coordinate with neighboring states.", icon: "fa-globe", fx: { aqi: -18, economy: -5 } },
+      { text: "Focus inward. Delhi's solution.", icon: "fa-shield", fx: { aqi: -8, economy: 0 } },
+    ]},
+    { q: "Hospital crisis. Launch awareness campaign?", choices: [
+      { text: "Mass campaign. Tell the truth.", icon: "fa-bullhorn", fx: { aqi: -5, economy: 0 } },
+      { text: "Let media handle it. Stay neutral.", icon: "fa-newspaper", fx: { aqi: 0, economy: 0 } },
+    ]},
+    { q: "Your legacy. Radical change or gradual?", choices: [
+      { text: "System change. Starting now.", icon: "fa-leaf", fx: { aqi: -15, economy: -5 } },
+      { text: "Gradual improvements over time.", icon: "fa-pause", fx: { aqi: 0, economy: +10 } },
+    ]},
+  ],
+  citizen: [
+    { q: "Air is terrible. Leave your house?", choices: [
+      { text: "Stay home. Don't risk it.", icon: "fa-home", fx: { aqi: 0, economy: -5 } },
+      { text: "Go to work. Bills don't pay themselves.", icon: "fa-briefcase", fx: { aqi: 0, economy: +5 } },
+    ]},
+    { q: "Get to work. Which option?", choices: [
+      { text: "Metro. Cheaper, shared air.", icon: "fa-train", fx: { aqi: -3, economy: 0 } },
+      { text: "Drive with AC windows closed.", icon: "fa-car", fx: { aqi: +5, economy: 0 } },
+    ]},
+    { q: "Boss wants you back at office. You lose money working from home. What?", choices: [
+      { text: "Work from home. Protect yourself.", icon: "fa-laptop", fx: { aqi: 0, economy: -3 } },
+      { text: "Go back to office. Need the salary.", icon: "fa-building", fx: { aqi: 0, economy: +5 } },
+    ]},
+    { q: "Activists want your support. Join protests?", choices: [
+      { text: "Go to streets. Take family.", icon: "fa-fist-raised", fx: { aqi: -2, economy: 0 } },
+      { text: "Share online. Too risky to go.", icon: "fa-share-alt", fx: { aqi: -1, economy: 0 } },
+    ]},
+    { q: "Neighbor burning coal. Ignore or report?", choices: [
+      { text: "Call authorities. Affects us all.", icon: "fa-phone", fx: { aqi: -8, economy: 0 } },
+      { text: "Let it go. Not your problem.", icon: "fa-eye-slash", fx: { aqi: +5, economy: 0 } },
+    ]},
+    { q: "Air purifier costs a month's salary. Buy it?", choices: [
+      { text: "Yes. Kids' lungs matter.", icon: "fa-fan", fx: { aqi: 0, economy: -15 } },
+      { text: "Can't afford it. Go without.", icon: "fa-money-bill", fx: { aqi: 0, economy: 0 } },
+    ]},
+    { q: "Think about leaving Delhi temporarily?", choices: [
+      { text: "Yes. Take family elsewhere.", icon: "fa-suitcase", fx: { aqi: 0, economy: -20 } },
+      { text: "No. Roots are here. Stay.", icon: "fa-anchor", fx: { aqi: 0, economy: +5 } },
+    ]},
+    { q: "Kids' school moving online. Keep them home or push for campus?", choices: [
+      { text: "Online is safer.", icon: "fa-laptop", fx: { aqi: 0, economy: -3 } },
+      { text: "Kids need normal school.", icon: "fa-school", fx: { aqi: 0, economy: 0 } },
+    ]},
+    { q: "Community cleanup day. Join or skip?", choices: [
+      { text: "Join. Help neighbors.", icon: "fa-hands-helping", fx: { aqi: -4, economy: 0 } },
+      { text: "Skip. Protect your family.", icon: "fa-home", fx: { aqi: 0, economy: 0 } },
+    ]},
+    { q: "Family discussing leaving Delhi forever. What do you say?", choices: [
+      { text: "Yes, relocate. Better air.", icon: "fa-plane", fx: { aqi: 0, economy: -10 } },
+      { text: "No. We adapt. This is home.", icon: "fa-heart", fx: { aqi: 0, economy: 0 } },
+    ]},
+    { q: "What matters most now?", choices: [
+      { text: "Push for change. Vote. Demand better.", icon: "fa-bullhorn", fx: { aqi: -5, economy: 0 } },
+      { text: "Protect what's yours. Family first.", icon: "fa-family", fx: { aqi: 0, economy: 0 } },
+    ]},
+  ],
+  activist: [
+    { q: "AQI 1000+. Hospitals full. Move?", choices: [
+      { text: "Launch social media campaign.", icon: "fa-bullhorn", fx: { aqi: -10, economy: 0 } },
+      { text: "File lawsuit against government.", icon: "fa-gavel", fx: { aqi: -25, economy: 0 } },
+    ]},
+    { q: "Government ignoring you. Public pressure building. Escalate?", choices: [
+      { text: "Mass protest. Take to streets.", icon: "fa-fist-raised", fx: { aqi: -15, economy: -10 } },
+      { text: "Media interviews. Keep pressure on.", icon: "fa-newspaper", fx: { aqi: -8, economy: 0 } },
+    ]},
+    { q: "Court hears your case. Push for maximum impact?", choices: [
+      { text: "Demand shutdown of all industries.", icon: "fa-siren", fx: { aqi: -35, economy: -15 } },
+      { text: "Push reform. Stay pragmatic.", icon: "fa-handshake", fx: { aqi: -18, economy: -5 } },
+    ]},
+    { q: "Corporations fighting back. Jobs threatened. Back down?", choices: [
+      { text: "Name and shame. Don't stop.", icon: "fa-bullhorn", fx: { aqi: -12, economy: -20 } },
+      { text: "Negotiate. Some progress is better.", icon: "fa-comments", fx: { aqi: -5, economy: -3 } },
+    ]},
+    { q: "Momentum building. Hold it or use it?", choices: [
+      { text: "Keep pressure constant.", icon: "fa-eye", fx: { aqi: -8, economy: 0 } },
+      { text: "Build broader movement.", icon: "fa-leaf", fx: { aqi: -10, economy: 0 } },
+    ]},
+    { q: "Court ruling in your favor. Consolidate?", choices: [
+      { text: "Push for permanent laws.", icon: "fa-file-contract", fx: { aqi: -15, economy: 0 } },
+      { text: "Build coalition support.", icon: "fa-people-group", fx: { aqi: -8, economy: 0 } },
+    ]},
+    { q: "Occupy offices or stay petition-focused?", choices: [
+      { text: "Go big. Occupy buildings.", icon: "fa-building", fx: { aqi: -8, economy: -15 } },
+      { text: "Peaceful petition. Change without chaos.", icon: "fa-prayer-hands", fx: { aqi: -3, economy: 0 } },
+    ]},
+    { q: "Major NGOs want to partner. Join or stay independent?", choices: [
+      { text: "Partner. Amplify reach.", icon: "fa-handshake", fx: { aqi: -12, economy: -5 } },
+      { text: "Stay independent. Pure grassroots.", icon: "fa-people-group", fx: { aqi: -6, economy: 0 } },
+    ]},
+    { q: "Target specific industries or general campaigns?", choices: [
+      { text: "Target specific. Make examples.", icon: "fa-target", fx: { aqi: -20, economy: -12 } },
+      { text: "General campaign. Change all.", icon: "fa-megaphone", fx: { aqi: -10, economy: -3 } },
+    ]},
+    { q: "International pressure or focus domestic?", choices: [
+      { text: "Go global. International shame.", icon: "fa-globe", fx: { aqi: -15, economy: -8 } },
+      { text: "Focus domestic. Fix it here.", icon: "fa-flag", fx: { aqi: -8, economy: 0 } },
+    ]},
+    { q: "Your legacy. Keep fighting or consolidate?", choices: [
+      { text: "Keep fighting. System change demands everything.", icon: "fa-fire", fx: { aqi: -20, economy: -15 } },
+      { text: "Consolidate. You changed real things.", icon: "fa-check", fx: { aqi: -10, economy: -3 } },
+    ]},
+  ]
+};const NEWS_POOL = {
+  policymaker: [
+    { src: "The Wire", headline: "Industries Challenge Pollution Rules in Court" },
+    { src: "BBC India", headline: "Delhi Schools Shut Again as AQI Hits 1000" },
+    { src: "Reuters", headline: "Government Response to Delhi Smog Faces Criticism" },
+    { src: "Guardian", headline: "Business Groups Lobby Against Stricter Pollution Rules" },
+    { src: "Down to Earth", headline: "Crop Burning Season Worsens Delhi Air Crisis" },
+  ],
+  citizen: [
+    { src: "The Wire", headline: "Delhi Hospitals Report 300% Spike in Respiratory Cases" },
+    { src: "BBC India", headline: "Air Purifier Prices Surge 250% as Families Scramble" },
+    { src: "Reuters", headline: "Health Crisis as Pollution Levels Soar in Delhi" },
+    { src: "Guardian", headline: "Delhi Children's Lung Health Deteriorates Rapidly" },
+    { src: "Down to Earth", headline: "WHO Report: Delhi Air Among World's Deadliest" },
+  ],
+  activist: [
+    { src: "The Wire", headline: "Activists File Landmark Pollution Case Against Government" },
+    { src: "BBC India", headline: "Tens of Thousands March in Delhi Demanding Clean Air" },
+    { src: "Reuters", headline: "Civil Society Pushes for Emergency Pollution Controls" },
+    { src: "Guardian", headline: "Delhi Youth Movement Demands System Change" },
+    { src: "Down to Earth", headline: "Court Orders Government to Implement Emergency Measures" },
+  ]
+};
+
+const EVENTS = [
+  { fx: { aqi: +15 } },
+  { fx: { aqi: -8 } },
+  { fx: { economy: -3 } },
+  { fx: { aqi: +25 } },
+  { fx: { economy: +2 } },
+  { fx: { aqi: -5, economy: +3 } },
+  { fx: { aqi: +10 } },
+  { fx: { economy: -5 } },
+];
+
+const ROLE_GOALS = {
+  policymaker: [
+    { label: "AQI", target: "< 200", key: "aqi", calc: (v) => v < 200 ? 100 : Math.max(0, 100 - (v - 200) / 2), required: true },
+    { label: "Economy", target: "> 50", key: "economy", calc: (v) => v > 50 ? 100 : Math.max(0, (v / 50) * 100), required: true },
+  ],
+  citizen: [
+    { label: "AQI", target: "< 200", key: "aqi", calc: (v) => v < 200 ? 100 : Math.max(0, 100 - (v - 200) / 2), required: true },
+    { label: "Economy", target: "> 60", key: "economy", calc: (v) => v > 60 ? 100 : Math.max(0, (v / 60) * 100), required: true },
+  ],
+  activist: [
+    { label: "AQI", target: "< 200", key: "aqi", calc: (v) => v < 200 ? 100 : Math.max(0, 100 - (v - 200) / 2), required: true },
+    { label: "Economy", target: "> 30", key: "economy", calc: (v) => v > 30 ? 100 : Math.max(0, (v / 30) * 100), required: true },
+  ],
+};
+
+let audioCtx;
+let musicTimeoutId = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+function playMusic() {
+  if (!STATE.soundOn || !audioCtx) return;
+
+  if (musicTimeoutId) clearTimeout(musicTimeoutId);
+
+  const sequence = [110, 165, 220, 165, 110, 147, 176, 147];
+  let delayMs = 0;
+
+  sequence.forEach((freq) => {
+    setTimeout(() => {
+      if (!STATE.soundOn || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.5);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }, delayMs);
+    delayMs += 350;
+  });
+
+  if (STATE.soundOn) {
+    musicTimeoutId = setTimeout(() => playMusic(), 3200);
+  }
+}
+
+function playSound(freq, duration) {
+  if (!STATE.soundOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.2, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function toggleSound() {
+  STATE.soundOn = !STATE.soundOn;
+  document.getElementById('sound-icon').className = STATE.soundOn ? 'fas fa-volume-up' : 'fas fa-volume-mute';
+  playSound(STATE.soundOn ? 800 : 400, 0.1);
+  if (STATE.soundOn && STATE.musicStarted) playMusic();
+}
+
+function resetGame() {
+  if (musicTimeoutId) clearTimeout(musicTimeoutId);
+  STATE.day = 1;
+  STATE.aqi = 300;
+  STATE.economy = 72;
+  STATE.role = null;
+  STATE.soundOn = true;
+  STATE.musicStarted = false;
+  document.getElementById('sound-icon').className = 'fas fa-volume-up';
+  showScreen('intro');
+}
+
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(screenId).classList.remove('hidden');
+  if (screenId.startsWith('inst')) {
+    const pageNum = parseInt(screenId.charAt(4));
+    renderInstruction(pageNum);
+  }
+}
+
+function renderInstruction(pageNum) {
+  const data = INST_DATA[pageNum];
+  const screen = document.getElementById(`inst${pageNum}`);
+  screen.innerHTML = `
+    <div class="inst-title">${data.title}</div>
+    <div class="inst-content">${data.content}</div>
+    <div class="inst-nav">
+      ${pageNum > 0 ? `<button class="btn-secondary" onclick="showScreen('inst${pageNum-1}')"><i class="fas fa-arrow-left"></i> Back</button>` : ''}
+      <button class="btn-secondary" onclick="showScreen('rolesel')"><i class="fas fa-forward"></i> Skip to Game</button>
+      ${pageNum < INST_DATA.length - 1 ? `<button class="btn-primary" onclick="showScreen('inst${pageNum+1}')">Next <i class="fas fa-arrow-right"></i></button>` : `<button class="btn-primary" onclick="showScreen('rolesel')">Choose <i class="fas fa-arrow-right"></i></button>`}
+    </div>
+  `;
+}
+
+function selectRole(role) {
+  STATE.role = role;
+  STATE.day = 1;
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  initAudio();
+  playMusic();
+  document.getElementById('gamescreen').style.backgroundImage = `url('smog${Math.random() > 0.5 ? 1 : 2}.jpg')`;
+  showScreen('perspective-' + role);
+}
+
+function updateMetrics() {
+  document.getElementById('m-aqi').textContent = Math.round(STATE.aqi);
+  
+  document.getElementById('m-economy').textContent = Math.round(STATE.economy);
+  updateGoals();
+}
+
+function updateGoals() {
+  const goals = ROLE_GOALS[STATE.role];
+  const html = goals.map(goal => {
+    const value = STATE[goal.key];
+    const progress = goal.calc(value);
+    return `
+      <div class="goal-item">
+        <div class="goal-label">${goal.label} ${goal.required ? '<i class="fas fa-star" style="color: var(--gold); font-size: 0.6rem;"></i>' : ''}</div>
+        <div class="goal-value">${Math.round(value)}</div>
+        <div class="goal-value target">Win if: ${goal.target}</div>
+        <div class="goal-progress"><div class="goal-progress-bar" style="width: ${progress}%"></div></div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('goals-content').innerHTML = html;
+}
+
+function renderDay() {
+  const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  document.getElementById('daytype').textContent = `Day ${STATE.day}: ${dayNames[STATE.day - 1]}`;
+
+  const decisions = DECISIONS[STATE.role];
+  const dayIdx = Math.min(STATE.day - 1, decisions.length - 1);
+  const decision = decisions[dayIdx];
+
+  document.getElementById('decision-q').textContent = decision.q;
+  const choicesDiv = document.getElementById('choices');
+  choicesDiv.innerHTML = decision.choices.map((ch, i) => `
+    <button class="choice" onclick="selectChoice(${i})">
+      <i class="fas ${ch.icon}"></i> ${ch.text}
+    </button>
+  `).join('');
+
+  const event = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+  Object.keys(event.fx).forEach(key => {
+    STATE[key] = Math.max(0, Math.min(1000, (STATE[key] || 0) + event.fx[key]));
+  });
+
+  const newsPool = NEWS_POOL[STATE.role];
+  const news = newsPool[Math.floor(Math.random() * newsPool.length)];
+  document.getElementById('news-src').textContent = news.src;
+  document.getElementById('news-headline').textContent = news.headline;
+
+  document.getElementById('decision').style.display = 'block';
+  document.getElementById('news').style.display = 'block';
+  document.getElementById('summary').style.display = 'none';
+  updateMetrics();
+}
+
+function selectChoice(idx) {
+  const decisions = DECISIONS[STATE.role];
+  const dayIdx = Math.min(STATE.day - 1, decisions.length - 1);
+  const choice = decisions[dayIdx].choices[idx];
+
+  Object.keys(choice.fx).forEach(key => {
+    STATE[key] = Math.max(0, Math.min(1000, (STATE[key] || 0) + choice.fx[key]));
+  });
+
+  playMusic();
+
+  document.getElementById('decision').style.display = 'none';
+  document.getElementById('news').style.display = 'none';
+  document.getElementById('summary').style.display = 'block';
+
+  const grid = document.getElementById('summary-grid');
+  const impacts = [];
+
+  const metricsConfig = [
+    { key: 'aqi', label: 'AQI', positive: 'negative', negLabel: '↓ Better', posLabel: '↑ Worse' },
+    { key: 'economy', label: 'Economy', positive: 'positive', posLabel: '↑ Growth', negLabel: '↓ Downturn' }
+  ];
+
+  metricsConfig.forEach(m => {
+    const value = choice.fx[m.key];
+    if (value !== undefined && value !== 0) {
+      const isPositive = value > 0;
+      const changeClass = (m.positive === 'positive' && isPositive) || (m.positive === 'negative' && !isPositive) ? 'positive' : 'negative';
+      const changeText = isPositive ? (m.posLabel || '↑') : (m.negLabel || '↓');
+      impacts.push(`
+        <div class="impact-box">
+          <div class="impact-label">${m.label}</div>
+          <div class="impact-value">${value > 0 ? '+' : ''}${value}</div>
+          <div class="impact-change ${changeClass}">${changeText}</div>
+        </div>
+      `);
+    }
+  });
+
+  grid.innerHTML = impacts.join('');
+
+  updateMetrics();
+}
+
+function nextDay() {
+  if (STATE.day < 11) {
+    STATE.day++;
+    document.getElementById('decision').style.display = 'block';
+    document.getElementById('news').style.display = 'block';
+    document.getElementById('summary').style.display = 'none';
+    renderDay();
+  } else {
+    endGame();
+  }
+}
+
+function endGame() {
+  const { aqi, economy, role } = STATE;
+
+  let title, msg, resultClass, resultMsg;
+
+  // Three-tier win conditions per role
+  const winTiers = {
+    policymaker: {
+      win: () => aqi < 250 && economy > 30,
+      partial: () => aqi < 300 && economy > 0,
+    },
+    citizen: {
+      win: () => aqi < 300 && economy > 65,
+      partial: () => aqi < 350 && economy > 40,
+    },
+    activist: {
+      win: () => aqi < 200 && economy > 30,
+      partial: () => aqi < 300 && economy > 0,
+    },
+  };
+
+  const tier = winTiers[role];
+
+  if (tier.win()) {
+    title = "<i class='fas fa-trophy'></i> You Changed the System";
+    msg = "The air is clearing. People have hope. Your decisions transformed Delhi. Change is real.";
+    resultClass = "ending-win";
+    resultMsg = "YOU WON";
+  } else if (tier.partial()) {
+    title = "<i class='fas fa-check'></i> You Made a Difference";
+    msg = "Not everything changed, but progress is real. The fight continues, but you moved the needle. It matters.";
+    resultClass = "ending-partial";
+    resultMsg = "PARTIAL WIN";
+  } else {
+    title = "<i class='fas fa-exclamation-circle'></i> The Crisis Continues";
+    msg = "The air is still toxic. Schools are still closed. Hospitals are still full. Nothing fundamental changed. The cycle repeats.";
+    resultClass = "ending-loss";
+    resultMsg = "YOU LOST";
+  }
+
+  document.getElementById('gamescreen').classList.add('hidden');
+  document.getElementById('ending').classList.remove('hidden');
+  document.getElementById('ending').style.backgroundImage = `url('smog${Math.random() > 0.5 ? 1 : 2}.jpg')`;
+  document.getElementById('end-title').innerHTML = title;
+  document.getElementById('end-result').textContent = resultMsg;
+  document.getElementById('end-result').className = `ending-result ${resultClass}`;
+  document.getElementById('end-msg').textContent = msg;
+  document.getElementById('end-stats').innerHTML = `
+    <div class="stat-item"><div class="stat-label">Final AQI</div><div class="stat-value">${Math.round(aqi)}</div></div>
+    
+    <div class="stat-item"><div class="stat-label">Final Economy</div><div class="stat-value">${Math.round(economy)}</div></div>
+  `;
+}
+
+showScreen('intro');
+</script>
+
+</body>
+</html>
